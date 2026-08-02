@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>CardioAI — Recommendations & Reports</title>
+
+<!-- Libraries -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+:root{
+  --accent:#b30000;
+  --card-bg:#ffffff;
+  --muted:#6b7280;
+  --glass: rgba(255,255,255,0.9);
+}
+body{font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Arial; background:#f4f6f8; margin:0; padding:24px; color:#111827;}
+.container{max-width:1200px;margin:0 auto;}
+.header{display:flex;align-items:center;gap:16px}
+.logo{font-size:22px;color:var(--accent);font-weight:700}
+.h1{font-size:24px;margin:12px 0}
+.grid{display:grid;grid-template-columns: 1fr 420px; gap:20px;}
+@media (max-width:980px){ .grid{grid-template-columns: 1fr;} .right-col{order:2} }
+.card{background:var(--card-bg);padding:18px;border-radius:12px;box-shadow:0 6px 18px rgba(15,23,42,0.06);}
+.risk-grid {display:flex;gap:10px;flex-wrap:wrap;}
+.risk-pill{flex:1;min-width:110px;padding:12px;border-radius:10px;color:#fff;text-align:center;cursor:pointer;font-weight:600}
+.vlow{background:#2ecc71} .low{background:#27ae60} .mod{background:#f39c12} .high{background:#e67e22} .vh{background:#c0392b}
+.risk-title{font-weight:700;margin-bottom:8px}
+.small{font-size:13px;color:var(--muted)}
+/* ========== HEADER (SAME AS IMAGE) ========== */
+.site-header {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    background: #ffffff;
+    z-index: 9999;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.header-container {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 16px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* Logo */
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 22px;
+    font-weight: 700;
+    color: #000;
+}
+
+.heart-icon {
+    font-size: 22px;
+}
+
+/* Navigation */
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+
+.nav-links a {
+    text-decoration: none;
+    font-size: 16px;
+    color: #1f2937;
+    font-weight: 500;
+}
+
+.nav-links a:hover {
+    color: #4f46e5;
+}
+
+/* Blue Button */
+.btn-start {
+    background: #4f46e5;
+    color: white !important;
+    padding: 10px 22px;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.btn-start:hover {
+    background: #4338ca;
+}
+
+/* Push page content below header */
+main.container {
+    margin-top: 40px;
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+    .header-container {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .nav-links {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+}
+
+/* Header */
+.header {
+    text-align: center;
+    margin: 3rem 0 4rem;
+    animation: fadeInDown 0.8s ease-out;
+}
+
+.logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--primary-color);
+    margin-bottom: 1rem;
+    background: white;
+    padding: 0.75rem 1.5rem;
+    border-radius: 100px;
+    box-shadow: var(--shadow-sm);
+}
+
+.logo i {
+    color: var(--secondary-color);
+}
+
+.header h1 {
+    font-size: 3rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--text-main);
+    margin-bottom: 1rem;
+    line-height: 1.2;
+}
+
+.header p {
+    color: var(--text-muted);
+    font-size: 1.25rem;
+    max-width: 600px;
+    margin: 0 auto;
+}
+/* right column */
+.right-col .card {margin-bottom:14px}
+
+/* meter */
+.meter-wrap{display:flex;gap:18px;align-items:center}
+.meter{width:140px;height:140px;position:relative}
+.meter svg{transform:rotate(-90deg)}
+.meter .center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.meter .percent{font-size:20px;font-weight:700;color:var(--accent)}
+
+/* chart */
+.chart-box{height:240px}
+
+/* doctor list */
+.doctor-list{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.doctor-card{padding:12px;border-radius:10px;background:#f8fafc;border:1px solid #e6eef6}
+.doc-actions{margin-top:8px;display:flex;gap:8px}
+
+/* diet/exercise cards */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px}
+.info-card{padding:12px;border-radius:10px;background:#fff;box-shadow:0 4px 12px rgba(2,6,23,0.06)}
+
+/* buttons */
+.btn{display:inline-flex;gap:8px;align-items:center;padding:10px 12px;border-radius:10px;border:0;cursor:pointer}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-muted{background:#eef2f5;color:#0b4a6f}
+
+/* hidden on mobile */
+@media (max-width:640px){ .hide-sm{display:none} }
+
+/* highlight section */
+.highlight{outline:4px solid rgba(179,0,0,0.08);box-shadow:0 8px 32px rgba(179,0,0,0.06)}
+</style>
+</head>
+
+<body>
+<header class="site-header">
+    <div class="header-container">
+        <!-- Logo -->
+        <div class="brand">
+            <span class="heart-icon"></span>
+            <span class="brand-name">❤️ HeartCare</span>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="nav-links">
+            <a href="/">Home</a>
+            <a href="/#about">About</a>
+            <a href="/#contact">Contact</a>
+            <a href="/calculate" class="btn-start">Start Calculation</a>
+        </nav>
+    </div>
+</header>
+<div class="container">
+  <!-- <div class="header">
+    <div class="logo">CardioAI</div>
+    <div>
+      <div class="small">Clinical-grade risk insights • Personalized recommendations • Exportable reports</div>
+      <div class="h1">Heart Disease Recommendations & Reports</div>
+    </div>
+  </div> -->
+<style>
+:root{
+  --accent:#b30000;
+  --card-bg:#ffffff;
+  --muted:#6b7280;
+  --glass: rgba(255,255,255,0.9);
+}
+body{font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Arial; background:#f4f6f8; margin:0; padding:24px; color:#111827;}
+.container{max-width:1200px;margin:0 auto;}
+.header{display:flex;align-items:center;gap:16px}
+.logo{font-size:22px;color:var(--accent);font-weight:700}
+.h1{font-size:24px;margin:12px 0}
+.grid{display:grid;grid-template-columns: 1fr 420px; gap:20px;}
+@media (max-width:980px){ .grid{grid-template-columns: 1fr;} .right-col{order:2} }
+.card{background:var(--card-bg);padding:18px;border-radius:12px;box-shadow:0 6px 18px rgba(15,23,42,0.06);}
+.risk-grid {display:flex;gap:10px;flex-wrap:wrap;}
+.risk-pill{flex:1;min-width:110px;padding:12px;border-radius:10px;color:#fff;text-align:center;cursor:pointer;font-weight:600}
+.vlow{background:#2ecc71} .low{background:#27ae60} .mod{background:#f39c12} .high{background:#e67e22} .vh{background:#c0392b}
+.risk-title{font-weight:700;margin-bottom:8px}
+.small{font-size:13px;color:var(--muted)}
+/* right column */
+.right-col .card {margin-bottom:14px}
+/* meter */
+.meter-wrap{display:flex;gap:18px;align-items:center}
+.meter{width:140px;height:140px;position:relative}
+.meter svg{transform:rotate(-90deg)}
+.meter .center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.meter .percent{font-size:20px;font-weight:700;color:var(--accent)}
+/* chart */
+.chart-box{height:240px}
+/* doctor list */
+.doctor-list{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.doctor-card{padding:12px;border-radius:10px;background:#f8fafc;border:1px solid #e6eef6}
+.doc-actions{margin-top:8px;display:flex;gap:8px}
+/* diet/exercise cards */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px}
+.info-card{padding:12px;border-radius:10px;background:#fff;box-shadow:0 4px 12px rgba(2,6,23,0.06)}
+/* buttons */
+.btn{display:inline-flex;gap:8px;align-items:center;padding:10px 12px;border-radius:10px;border:0;cursor:pointer}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-muted{background:#eef2f5;color:#0b4a6f}
+/* hidden on mobile */
+@media (max-width:640px){ .hide-sm{display:none} }
+/* highlight section */
+.highlight{outline:4px solid rgba(179,0,0,0.08);box-shadow:0 8px 32px rgba(179,0,0,0.06)}
+
+/* New styles for structured plans */
+.plan-tabs{display:flex;border-bottom:2px solid #ddd;margin-bottom:15px;}
+.plan-tab{padding:10px 15px;cursor:pointer;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;}
+.plan-tab.active{color:var(--accent);border-bottom:3px solid var(--accent);}
+.plan-content{padding:10px 0;}
+.plan-table, .plan-list{width:100%;border-collapse:collapse;margin-top:10px;}
+.plan-table th, .plan-table td{padding:10px;border:1px solid #eee;text-align:left;}
+.plan-table th{background-color:#f8f8f8;font-weight:700;}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="logo">CardioAI</div>
+    <div>
+      <div class="small">Clinical-grade risk insights • Personalized recommendations • Exportable reports</div>
+      <div class="h1">Heart Disease Recommendations & Reports</div>
+    </div>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <div class="risk-title">Select / view predicted risk range</div>
+        <!-- <div class="small">Open with query string <code>?level=3&risk=52</code> (level 1–5)</div> -->
+        <div style="height:10px"></div>
+        <div class="risk-grid">
+          <div class="risk-pill vlow" onclick="show(1)">Very Low<br><small>0–20%</small></div>
+          <div class="risk-pill low" onclick="show(2)">Low<br><small>21–40%</small></div>
+          <div class="risk-pill mod" onclick="show(3)">Moderate<br><small>41–60%</small></div>
+          <div class="risk-pill high" onclick="show(4)">High<br><small>61–80%</small></div>
+          <div class="risk-pill vh" onclick="show(5)">Very High<br><small>81–100%</small></div>
+        </div>
+      </div>
+      <div id="detailsArea"></div>
+      <div class="card" id="dietCard" style="margin-top:12px;display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:700">Detailed Lifestyle Plan</div>
+            <div class="small">View and download your full daily meal plan and weekly exercise schedule.</div>
+          </div>
+          <div>
+            <button class="btn btn-muted" onclick="downloadDietCSV()">Download CSV</button>
+            <button class="btn btn-primary" onclick="downloadDietPDF()">Download PDF</button>
+          </div>
+        </div>
+        <div style="margin-top:12px">
+            <div class="plan-tabs">
+                <div class="plan-tab active" data-plan="diet">Daily Meal Plan</div>
+                <div class="plan-tab" data-plan="exercise">Weekly Activity Schedule</div>
+            </div>
+            <div id="dietContent" class="plan-content"></div>
+            <div id="exerciseContent" class="plan-content" style="display:none;"></div>
+        </div>
+        
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:700">Export & Alerts</div>
+            <div class="small">Generate printable PDF report. For high levels, send an alert to a doctor.</div>
+          </div>
+          <div>
+            <button class="btn btn-muted" onclick="printFriendly()">Print (browser)</button>
+            <button class="btn btn-primary" onclick="generatePDF()">Download Report (PDF)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="right-col">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:700">Severity Meter</div>
+            <div class="small">Animated severity meter shows risk %</div>
+          </div>
+          <div id="meterWrap" class="meter-wrap">
+            <div class="meter" aria-hidden="true">
+              <svg width="140" height="140" viewBox="0 0 100 100">
+                <defs>
+                  <linearGradient id="g1" x1="0" x2="1">
+                    <stop offset="0%" stop-color="#2ecc71"/>
+                    <stop offset="50%" stop-color="#f39c12"/>
+                    <stop offset="100%" stop-color="#c0392b"/>
+                  </linearGradient>
+                </defs>
+                <circle cx="50" cy="50" r="40" stroke="#eef2f5" stroke-width="12" fill="none"></circle>
+                <circle id="meterArc" cx="50" cy="50" r="40" stroke="url(#g1)" stroke-width="12" stroke-linecap="round" fill="none" stroke-dasharray="0 251.2"></circle>
+              </svg>
+              <div class="center">
+                <div class="percent" id="meterPercent">0%</div>
+                <div class="small" id="meterLabel">Risk</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:14px">
+          <div style="font-weight:700">Risk factor overview</div>
+          <div class="chart-box card" style="padding:10px;margin-top:8px">
+            <canvas id="factorChart"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div style="font-weight:700">Nearby Cardiologists</div>
+        <div class="small">Map shows doctors in Nanded, Maharashtra. (Uses free OpenStreetMap tiles).</div>
+        <div id="map" style="height:260px;margin-top:10px;border-radius:8px;overflow:hidden"></div>
+        <div class="doctor-list" id="doctorList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+/* ---------------------------
+   Sample data — Cardiologists in Nanded, MH
+   Each doctor: {name,address,phone,email,lat,lon}
+   --------------------------- */
+const doctors = [
+  {name:"Dr. Shrikant Bhoskar", address:"Sunrise Global Hospital, Nanded", phone:"+91 70454 45363", email:"shrikant@example.com", lat:19.1683962, lon:77.3063096},
+  {name:"Dr. Sunil Kamble", address:"Rhythm Heart Care Clinic, Nanded", phone:"+91 92267 30273", email:"sunil@example.com", lat:19.1574799, lon:77.3081876},
+  {name:"Dattakrupa Heart Care", address:"Doctor Lane, Khadakpura, Nanded", phone:"+91 93071 27289", email:"dattakrupa@example.com", lat:19.159009, lon:77.307444}
+];
+
+// Nanded coordinates for map centering
+const NANDED_LAT = 19.1601;
+const NANDED_LON = 77.3040;
+
+/* recommendation & plan templates with detailed data */
+const PLANS = {
+  1:{
+    title:"✅ Very Low Risk (0–20%)",
+    desc:"Continue healthy lifestyle. Routine checkups once/year.",
+    factors:[2,2,1,2,2],
+    generalTips:["Focus on portion control and hydration. Maintain consistency.",
+                 "Maintain your current healthy routine consistently.",
+                 "Stay active with regular light exercises and balanced meals."],
+    dailyDiet: {
+        'Breakfast': 'Oats/Poha/Idli with vegetables and 1 fruit',
+        'Lunch': '2 Roti, 1 cup Daal, large portion of green vegetables',
+        'Dinner': 'Light dinner: Khichdi or Salad with whole wheat bread',
+        'Snacks': 'Handful of nuts or seeds'
+    },
+    weeklyExercise: [
+        'Mon: 30 min brisk walk',
+        'Tue: Light stretching/Yoga',
+        'Wed: 30 min brisk walk',
+        'Thu: Strength training (bodyweight) 20 min',
+        'Fri: 30 min brisk walk',
+        'Sat: Fun activity (cycling/sport)',
+        'Sun: Rest/Active recovery'
+    ]
+  },
+  2:{
+    title:"🟢 Low Risk (21–40%)",
+    desc:"Small lifestyle improvements recommended. Focus on reducing intake of processed foods.",
+    factors:[3,3,2,3,3],
+    generalTips:["Reduce salt and sugar intake. Prioritize fiber and protein.",
+                 "Focus on portion control and hydration.",
+                 "Include regular walking or light workouts in your schedule."],
+    dailyDiet: {
+        'Breakfast': 'Two whole-wheat toast with egg whites or sprouts',
+        'Lunch': 'Brown rice/2 Roti, vegetable curry, and fish/chicken (baked or grilled)',
+        'Dinner': 'Vegetable soup with salad and grilled paneer/tofu',
+        'Snacks': 'Yogurt (low-fat) or fresh vegetable sticks'
+    },
+    weeklyExercise: [
+        'Mon: Brisk walk/jog (40 minutes)',
+        'Tue: Full body strength training (30 min)',
+        'Wed: Swimming/Cycling (40 minutes)',
+        'Thu: Active Rest (light walk/stretching)',
+        'Fri: Brisk walk/jog (40 minutes)',
+        'Sat: Flexibility training (Yoga) 45 min',
+        'Sun: Rest'
+    ]
+  },
+  3:{
+    title:"🟡 Moderate Risk (41–60%)",
+    desc:"Preventive steps advised — see doctor for guidance. Aim for a balanced, low-fat diet.",
+    factors:[5,6,5,5,4],
+    generalTips:["Strictly limit saturated fats (fried food, butter). Increase Omega-3s.",
+                 "Reduce processed foods and increase fruits and vegetables.",
+                 "Aim for at least 30 minutes of moderate activity most days."],
+    dailyDiet: {
+        'Breakfast': 'Oats with skim milk and berries/apple',
+        'Lunch': 'Large salad with grilled chicken or beans, olive oil dressing',
+        'Dinner': 'Fish (Salmon/Mackerel) or 2 Roti, mixed vegetable curry (low oil)',
+        'Snacks': 'Handful of almonds or a piece of fruit'
+    },
+    weeklyExercise: [
+        'Mon: Brisk walking/jogging (45 minutes)',
+        'Tue: Light resistance training (30 minutes)',
+        'Wed: Cycling or Swimming (40 minutes)',
+        'Thu: Yoga for stress management',
+        'Fri: Brisk walking (45 minutes)',
+        'Sat: Moderate intensity team sport/hike',
+        'Sun: Rest'
+    ]
+  },
+  4:{
+    title:"🟠 High Risk (61–80%)",
+    desc:"Cardiologist consultation strongly advised. Requires close monitoring and strict dietary discipline.",
+    factors:[7,8,7,6,5],
+    generalTips:["Absolutely no fried foods or processed meats. Consult a dietician immediately.",
+                 "Limit sugar, salt, and saturated fats in your daily meals.",
+                 "Prioritize daily physical activity and regular health monitoring."],
+    dailyDiet: {
+        'Breakfast': 'Small bowl of boiled sprouts or vegetable juice',
+        'Lunch': 'Steamed brown rice with steamed vegetables and clear Daal',
+        'Dinner': 'Very light: Clear vegetable broth/soup only',
+        'Snacks': 'No processed snacks. Only a small, whole fruit if necessary.'
+    },
+    weeklyExercise: [
+        'Mon: Doctor-approved light walk (20 minutes)',
+        'Tue: Gentle stretching',
+        'Wed: Doctor-approved light walk (20 minutes)',
+        'Thu: Rest',
+        'Fri: Doctor-approved light walk (20 minutes)',
+        'Sat: Rest',
+        'Sun: Rest'
+    ]
+  },
+  5:{
+    title:"🔴 Very High Risk (81–100%)",
+    desc:"Urgent medical attention required — visit ER or cardiology now. Zero physical exertion without medical clearance.",
+    factors:[9,10,9,8,7],
+    generalTips:["Strictly follow hospital dietary instructions. Zero physical exertion without doctor consent.",
+                 "Consult a healthcare professional for a personalized plan.",
+                 "Adopt strict dietary control and engage in supervised exercise."],
+    dailyDiet: {
+        'Breakfast': 'Hospital-approved liquid or low-sodium meal',
+        'Lunch': 'Hospital-approved liquid or low-sodium meal',
+        'Dinner': 'Hospital-approved liquid or low-sodium meal',
+        'Snacks': 'No snacks. Only water.'
+    },
+    weeklyExercise: [
+        'Mon: Strictly Rest',
+        'Tue: Strictly Rest',
+        'Wed: Strictly Rest',
+        'Thu: Strictly Rest',
+        'Fri: Strictly Rest',
+        'Sat: Strictly Rest',
+        'Sun: Strictly Rest'
+    ]
+  }
+};
+/* read query params */
+const params = new URLSearchParams(location.search);
+const levelParam = parseInt(params.get("level")) || 1;
+const riskPercentParam = parseFloat(params.get("risk")) || (levelParam*20 - 10); // default mid-range
+
+let currentRiskLevel = levelParam;
+let factorChartInstance = null;
+let map = L.map('map', {scrollWheelZoom:false}).setView([NANDED_LAT, NANDED_LON], 13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:'© OpenStreetMap'}).addTo(map);
+
+doctors.forEach((d,idx)=>{
+  const marker = L.marker([d.lat, d.lon]).addTo(map);
+  marker.bindPopup(`<strong>${d.name}</strong><br>${d.address}<br>Phone: ${d.phone}<br><a href="mailto:${d.email}?subject=CardioAI%20Alert&body=Dear%20${encodeURIComponent(d.name)}%2C%0A%0AI%20would%20like%20to%20alert%20you%20about%20a%20patient%20with%20a%20high%20risk%20score.%0A%0A--%20This%20is%20a%20prefill%20from%20CardioAI">Email</a>`);
+});
+
+function refreshDoctorList(){
+  const div = document.getElementById('doctorList');
+  div.innerHTML = '';
+  doctors.forEach(d=>{
+    const el = document.createElement('div');
+    el.className = 'doctor-card';
+    el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-weight:700">${d.name}</div>
+        <div class="small">${d.address}</div>
+        <div class="small">Phone: <a href="tel:${d.phone}">${d.phone}</a></div>
+      </div>
+      <div class="doc-actions">
+        <button class="btn btn-muted" onclick="emailDoctor('${d.email}','${d.name}')">Email</button>
+        <button class="btn btn-primary" onclick="alertDoctor('${d.email}','${d.name}')">Send Alert</button>
+      </div>
+    </div>`;
+    div.appendChild(el);
+  });
+}
+refreshDoctorList();
+
+// Function to switch between Diet and Exercise tabs
+function setupTabs(plan) {
+    const dietContent = document.getElementById('dietContent');
+    const exerciseContent = document.getElementById('exerciseContent');
+    const tabs = document.querySelectorAll('.plan-tab');
+
+    tabs.forEach(tab => {
+        tab.classList.remove('active');
+        tab.addEventListener('click', function() {
+            tabs.forEach(t => t.classList.remove('active'));
+            this.classList.add('active');
+            const target = this.getAttribute('data-plan');
+            if (target === 'diet') {
+                dietContent.style.display = 'block';
+                exerciseContent.style.display = 'none';
+            } else {
+                dietContent.style.display = 'none';
+                exerciseContent.style.display = 'block';
+            }
+        });
+    });
+    // Initialize the content based on the plan
+    renderPlanContent(plan);
+}
+
+// Function to render the detailed plan content
+function renderPlanContent(plan) {
+    const dietContent = document.getElementById('dietContent');
+    const exerciseContent = document.getElementById('exerciseContent');
+
+    // 1. Daily Meal Plan (Diet)
+    let dietHTML = `<div style="font-weight:600; margin-bottom: 8px;">General Diet Tips:</div>
+                    <ul>${plan.generalTips.map(tip => `<li>${tip}</li>`).join('')}</ul>`;
+    dietHTML += `<div style="font-weight:600; margin-top: 15px;">Daily Meal Schedule:</div>
+                 <table class="plan-table">
+                    <thead><tr><th>Meal</th><th>Recommendation</th></tr></thead>
+                    <tbody>
+                        ${Object.entries(plan.dailyDiet).map(([meal, food]) => 
+                            `<tr><td>${meal}</td><td>${food}</td></tr>`
+                        ).join('')}
+                    </tbody>
+                 </table>`;
+    dietContent.innerHTML = dietHTML;
+
+    // 2. Weekly Activity Schedule (Exercise)
+    let exerciseHTML = `<div style="font-weight:600; margin-top: 15px;">Weekly Activity Schedule:</div>
+                        <table class="plan-table">
+                            <thead><tr><th>Day</th><th>Activity/Focus</th></tr></thead>
+                            <tbody>
+                                ${plan.weeklyExercise.map((item, index) => 
+                                    `<tr><td>Day ${index + 1}</td><td>${item.split(': ')[1] || item}</td></tr>`
+                                ).join('')}
+                            </tbody>
+                        </table>`;
+    exerciseContent.innerHTML = exerciseHTML;
+    
+    // Ensure the Diet tab is active by default
+    document.querySelector('.plan-tab[data-plan="diet"]').classList.add('active');
+    dietContent.style.display = 'block';
+    exerciseContent.style.display = 'none';
+}
+
+function show(level){
+  currentRiskLevel = level;
+  const data = PLANS[level];
+  const details = document.getElementById('detailsArea');
+  
+  // Update the detailed cards section
+  details.innerHTML = `
+    <div class="card highlight" id="detailSection">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div style="flex:1">
+          <div style="font-weight:700;font-size:18px">${data.title}</div>
+          <div class="small" style="margin-top:6px">${data.desc}</div>
+          <div style="margin-top:10px">
+            <div style="font-weight:600">Key actions</div>
+            <ul>${data.generalTips.map(x=>`<li>${x}</li>`).join('')}</ul>
+          </div>
+        </div>
+        <div style="width:490px">
+          <div style="font-weight:700">Risk Summary</div>
+          <div class="small">Predicted risk: <strong id="predRiskText">--</strong></div>
+          <div style="height:12px"></div>
+          <div style="font-weight:700">Summary Cards</div>
+          <div class="cards-grid" style="margin-top:10px">
+            <div class="info-card">
+              <strong>Diet Focus</strong>
+              <ul>${Object.values(data.dailyDiet).slice(0,3).map(i=>`<li>${i}</li>`).join('')}</ul>
+            </div>
+            <div class="info-card">
+              <strong>Exercise Focus</strong>
+              <ul>${data.weeklyExercise.slice(0,3).map(i=>`<li>${i}</li>`).join('')}</ul>
+            </div>
+            <div class="info-card">
+              <strong>Medical Care</strong>
+              <ul><li>${data.desc}</li><li>Recommended tests: BP / Lipid profile / ECG</li></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  // show and populate the diet card with the new structured content
+  document.getElementById('dietCard').style.display = 'block';
+  setupTabs(data); // Render detailed plan content and set up tab switching
+
+  // update meter & chart & risk label
+  const risk = (typeof riskPercentParam === 'number' && !Number.isNaN(riskPercentParam)) ? riskPercentParam : Math.min(100, Math.max(5, level*20 - 5));
+  animateMeter(risk);
+  document.getElementById('predRiskText').innerText = risk + '%';
+  renderChart(data.factors);
+  
+  // scroll into view and highlight briefly
+  setTimeout(()=> document.getElementById('detailSection').scrollIntoView({behavior:'smooth'}),150);
+  blinkHighlight('detailSection');
+}
+
+/* animate meter using stroke-dasharray of circle */
+function animateMeter(percent){
+  const arc = document.getElementById('meterArc');
+  const meterPercent = document.getElementById('meterPercent');
+  const circumference = 2 * Math.PI * 40; // r=40
+  const target = Math.max(0, Math.min(100, percent));
+  const length = (target/100) * circumference;
+  let current = 0;
+  const steps = 50;
+  const stepVal = length/steps;
+  const stepPct = target/steps;
+  if(window.meterAnim) clearInterval(window.meterAnim);
+  arc.style.strokeDasharray = `0 ${circumference}`;
+  window.meterAnim = setInterval(()=>{
+    current += stepVal;
+    const filled = current;
+    const remain = Math.max(0, circumference - filled);
+    arc.style.strokeDasharray = `${filled} ${remain}`;
+    meterPercent.innerText = Math.round((filled/circumference)*100) + '%';
+    if(filled >= length - 0.1) { clearInterval(window.meterAnim); meterPercent.innerText = Math.round(target)+'%'; }
+  },10);
+}
+/* small blink highlight */
+function blinkHighlight(id){
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.classList.add('highlight');
+  setTimeout(()=> el.classList.remove('highlight'), 2200);
+}
+/* Chart.js for factors */
+function renderChart(values){
+  const ctx = document.getElementById('factorChart').getContext('2d');
+  if(factorChartInstance) factorChartInstance.destroy();
+  factorChartInstance = new Chart(ctx, {
+    type:'bar',
+    data:{labels:['BMI','BP','Cholesterol','Lifestyle','Diet'], datasets:[{label:'Factor Level', data: values, backgroundColor:['#2ecc71','#27ae60','#f39c12','#e67e22','#c0392b']}]},
+    options:{responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, max:10}}}
+  });
+}
+
+/* download detailed plan CSV */
+function downloadDietCSV(){
+  const lev = currentRiskLevel; 
+  const plan = PLANS[lev];
+  
+  let rows = [];
+  rows.push(['Section', 'Time/Day', 'Recommendation']);
+  
+  // Add Diet data
+  rows.push(['Diet Plan', 'General Tip', plan.generalTips.join(' | ')]);
+  Object.entries(plan.dailyDiet).forEach(([meal, food]) => {
+      rows.push(['Diet Plan', meal, food]);
+  });
+
+  // Add Exercise data
+  plan.weeklyExercise.forEach((item, index) => {
+      rows.push(['Exercise Plan', `Day ${index + 1}`, item]);
+  });
+
+  const csv = rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `detailed_lifestyle_plan_level_${lev}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/* generate detailed plan PDF via jsPDF */
+async function downloadDietPDF(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:'px', format:'a4'});
+  const lev = currentRiskLevel;
+  const plan = PLANS[lev];
+  
+  doc.setFontSize(16); doc.text(`Detailed Lifestyle Plan - ${plan.title}`, 20, 30);
+  let y = 50;
+  
+  // 1. Diet Section
+  doc.setFontSize(13); doc.text('1. Daily Meal Plan', 20, y); y += 15;
+  
+  doc.setFontSize(11);
+  doc.text('General Tips:', 24, y); y += 12;
+  plan.generalTips.forEach(tip => { doc.text(`• ${tip}`, 28, y); y += 10; });
+  y += 5;
+
+  const dietRows = Object.entries(plan.dailyDiet).map(([meal, food]) => [meal, food]);
+  doc.autoTable({
+    startY: y,
+    head: [['Meal', 'Recommendation']],
+    body: dietRows,
+    margin: { left: 20, right: 20 },
+    styles: { fontSize: 10, cellPadding: 4 },
+  });
+  y = doc.autoTable.previous.finalY + 10;
+
+  // 2. Exercise Section
+  doc.setFontSize(13); doc.text('2. Weekly Activity Schedule', 20, y); y += 15;
+  doc.setFontSize(11);
+  
+  const exerciseRows = plan.weeklyExercise.map((item, index) => [`Day ${index + 1}`, item]);
+  doc.autoTable({
+    startY: y,
+    head: [['Day', 'Activity/Focus']],
+    body: exerciseRows,
+    margin: { left: 20, right: 20 },
+    styles: { fontSize: 10, cellPadding: 4 },
+  });
+
+  doc.save(`detailed_lifestyle_plan_level_${lev}.pdf`);
+}
+
+/* print friendly */
+function printFriendly(){
+  window.print();
+}
+
+/* generate PDF report (summary + chart snapshot) */
+async function generatePDF(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:'px', format:'a4'});
+  const lev = currentRiskLevel;
+  const plan = PLANS[lev];
+  const risk = (riskPercentParam || (lev*20 - 10));
+
+  // Load jspdf-autotable plugin if not already loaded (for downloadDietPDF)
+  if (typeof doc.autoTable === 'undefined') {
+    await import('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.5.31/dist/jspdf.plugin.autotable.min.js');
+  }
+  
+  // header
+  doc.setFontSize(20); doc.text('CardioAI — Health Report', 20, 30);
+  doc.setFontSize(12); doc.text(`${plan.title} — Predicted risk: ${ risk }%`, 20, 52);
+  doc.setFontSize(11); doc.text(`Generated: ${new Date().toLocaleString()}`, 20, 68);
+  // chart capture
+  const chartCanvas = document.getElementById('factorChart');
+  const chartDataUrl = chartCanvas.toDataURL('image/png',1.0);
+  doc.addImage(chartDataUrl,'PNG',20,90,320,160);
+  
+  let y = 260;
+
+  // Key Tips Summary
+  doc.setFontSize(13); doc.text('Key Recommendations Summary:', 20, y); y += 16;
+  plan.generalTips.forEach(i=>{ doc.setFontSize(11); doc.text('• ' + i, 24, y); y += 12; });
+  y += 8;
+  
+  // Doctor list
+  y += 14; doc.setFontSize(13); doc.text('Nearby Cardiologists:', 20, y); y += 16;
+  doctors.forEach(d=>{
+    doc.setFontSize(11); doc.text(`${d.name} — ${d.address} — ${d.phone}`, 24, y); y += 12;
+  });
+  
+  doc.save(`cardioai_report_level_${lev}.pdf`);
+}
+
+/* quick mailto email to doctor (client side) */
+function emailDoctor(email,name){
+  const lev = currentRiskLevel;
+  const risk = (riskPercentParam || (lev*20 - 10));
+  const subject = encodeURIComponent(`CardioAI: Consultation request — risk ${risk}%`);
+  const body = encodeURIComponent(`Dear ${name},%0A%0AI am contacting you regarding a patient who has a predicted cardiovascular risk of ${risk}%. Please let me know available slots for a consultation.%0A%0ARegards,%0ACardioAI user`);
+  window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+}
+/* client-side 'alert' (opens mailto but also demonstrates potential server call) */
+function alertDoctor(email,name){
+  emailDoctor(email,name);
+}
+
+/* Initialize: show selected level (from query param) */
+window.addEventListener('load',()=> {
+  // Add jspdf-autotable script dynamically for advanced PDF features
+  const script = document.createElement('script');
+  script.src = "https://cdn.jsdelivr.net/npm/jspdf-autotable@3.5.31/dist/jspdf.plugin.autotable.min.js";
+  document.head.appendChild(script);
+
+  const lvl = parseInt(new URLSearchParams(location.search).get('level')) || levelParam;
+  show(lvl);
+});
+</script>
+</body>
+</html>

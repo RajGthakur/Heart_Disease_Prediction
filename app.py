@@ -1,3 +1,100 @@
+
+
+# import os
+# import joblib
+# import numpy as np
+# from flask import Flask, request, jsonify, render_template
+
+# app = Flask(__name__, template_folder="templates", static_folder="static")
+
+# MODEL_PATH = "ExtraTrees_reduced.pkl"
+# model = joblib.load(MODEL_PATH)
+
+# MODEL_FEATURES = [
+#     'Weight', 'Height', 'Green_Vegetables', 'General_Health',
+#     'Fruit', 'Fried_Potato', 'BMI', 'Age', 'Alcohol'
+# ]
+
+# SCALERS = {
+#     'Weight': {'min': 30, 'max': 150},
+#     'Height': {'min': 120, 'max': 220},
+#     'BMI': {'min': 15, 'max': 50},
+#     'Age': {'min': 18, 'max': 80},
+#     'Fruit': {'min': 0, 'max': 30},
+#     'Green_Vegetables': {'min': 0, 'max': 30},
+#     'Fried_Potato': {'min': 0, 'max': 30},
+#     'Alcohol': {'min': 0, 'max': 30},
+#     'General_Health': {
+#         'Poor': 0.0, 'Fair': 0.25, 'Good': 0.5,
+#         'Very_Good': 0.75, 'Excellent': 1.0
+#     }
+# }
+
+# def normalize(value, feature):
+#     cfg = SCALERS.get(feature)
+#     if isinstance(cfg, dict) and 'min' in cfg:
+#         return (float(value) - cfg['min']) / (cfg['max'] - cfg['min'])
+#     if isinstance(cfg, dict):
+#         return cfg.get(value, 0.0)
+#     return float(value)
+
+# @app.route("/")
+# def home():
+#     return render_template("index.html")
+
+# @app.route("/recommendation/<int:level>")
+# def recommendation(level):
+#     return render_template("recommendation.html")
+
+
+# @app.route("/predict", methods=["POST"])
+# def predict():
+#     data = request.get_json(force=True)
+
+#     input_vector = []
+#     for f in MODEL_FEATURES:
+#         v = normalize(data.get(f, 0), f)
+#         input_vector.append(max(0, min(1, v)))
+
+#     X = np.array([input_vector])
+
+#     prob = float(model.predict_proba(X)[0][1])
+#     risk_percent = round(prob * 100, 2)
+
+#     # ✅ Risk Buckets (1–5)
+#     if risk_percent <= 20:
+#         risk_level = 1
+#     elif risk_percent <= 40:
+#         risk_level = 2
+#     elif risk_percent <= 60:
+#         risk_level = 3
+#     elif risk_percent <= 80:
+#         risk_level = 4
+#     else:
+#         risk_level = 5
+
+#     return jsonify({
+#         "probability": risk_percent,
+#         "risk_level": risk_level
+#     })
+
+# if __name__ == "__main__":
+#     port = int(os.environ.get("PORT", 10000))
+#     app.run(host="0.0.0.0", port=port)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import os
 import joblib
 import numpy as np
@@ -12,7 +109,7 @@ app = Flask(__name__, template_folder="templates", static_folder="static")
 # ----------------------------
 
 # On Render, model will be stored on Render Disk:
-MODEL_PATH = "/var/data/model_compressed.pkl"
+MODEL_PATH = "ExtraTrees_reduced.pkl"
 
 if os.path.exists(MODEL_PATH):
     try:
@@ -67,10 +164,24 @@ def normalize(value, feature_name):
     except:
         return 0.0
 
-
 @app.route("/")
 def home():
+    return render_template("home.html")
+@app.route("/about")
+def about():
+    return render_template("about.html")
+
+@app.route("/contact")
+def contact():
+    return render_template("contact.html")
+
+@app.route("/calculate")
+def calculate():
     return render_template("index.html")
+
+@app.route("/recommendation/<int:level>")
+def recommendation(level):
+    return render_template("recommendation.html")
 
 
 @app.route("/predict", methods=["POST"])
@@ -85,7 +196,8 @@ def predict():
         raw_val = data.get(feature)
         norm_val = normalize(raw_val, feature)
         norm_val = max(0.0, min(1.0, norm_val))
-        input_vector.append(norm_val)
+        # input_vector.append(norm_val)
+        input_vector.append(max(0.0, min(1.0, norm_val)))
 
     try:
         prediction_prob = model.predict_proba([input_vector])[0][1]
@@ -104,5 +216,11 @@ def predict():
 # RENDER DEPLOYMENT ENTRY POINT
 # ---------------------------------------
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 10000))
-    app.run(host="0.0.0.0", port=port)
+    # port = int(os.environ.get("PORT", 10000))
+    # app.run(host="0.0.0.0", port=port)
+    app.run(host="0.0.0.0", port=10000, debug=True)
+
+
+
+
+
